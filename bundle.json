@@ -7,7 +7,6 @@
       "title": "PET/BT SGK Uygunluk Rehberi",
       "shortTitle": "PET/BT SGK",
       "description": "SUT hukumlerine gore PET/BT tetkiklerinin SGK geri odeme uygunlugunu adim adim degerlendiren karar destek araci.",
-      "author": "Dr. A. Y.",
       "locale": "tr-TR",
       "themeColor": "#0f172a"
     },
@@ -1633,5 +1632,5 @@
       ]
     }
   },
-  "generatedAt": "2026-09-21T21:31:22.797Z"
+  "generatedAt": "2026-12-06T12:39:46.025Z"
 }

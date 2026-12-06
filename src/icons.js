@@ -1,5 +1,5 @@
 /**
- * Ikon kumesi. Degerler SABIT, gelistirici tarafindan yazilmis SVG govdeleridir;
+ * Ikon kumesi. Degerler SABIT, kod icinde elle yazilmis SVG govdeleridir;
  * hicbiri kullanici girdisiyle birlestirilmez. Bu yuzden innerHTML ile
  * yerlestirilmeleri guvenlidir (bkz. src/app.js -> setIcon).
  * Yeni bir ikon eklemek icin buraya bir anahtar eklemek yeterlidir; veri

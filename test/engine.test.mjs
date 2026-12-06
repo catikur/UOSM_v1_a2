@@ -2,15 +2,40 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeIcd, isWellFormedIcd, renderTemplate, evaluatePredicate,
-  resolveCodeSet, matchCode, resolveMarker,
+  resolveCodeSet, matchCode, resolveMarker, icdHasPrefix,
+  compareDataVersion, isNewerBundle, createBundle,
 } from '../src/engine.js';
+import { loadBundle } from '../scripts/lib/data.mjs';
 import { bundle, newWizard } from './helpers.mjs';
 
 test('normalizeIcd bosluk, ayrac ve kucuk harfi temizler', () => {
   assert.equal(normalizeIcd('  c34 '), 'C34');
   assert.equal(normalizeIcd('c-50.9'), 'C50.9');
-  assert.equal(normalizeIcd('e21 0'), 'E210');
+  assert.equal(normalizeIcd('e21 0'), 'E21.0');
   assert.equal(normalizeIcd(null), '');
+});
+
+test('normalizeIcd ondalik virgulu ve noktasiz alt kodu kanonik bicime getirir', () => {
+  // Turkce klavyede ondalik ayirac virguldur; onceden "C50,9" reddediliyordu.
+  assert.equal(normalizeIcd('c50,9'), 'C50.9');
+  assert.equal(normalizeIcd('C509'), 'C50.9');
+  assert.equal(normalizeIcd('E210'), 'E21.0');
+  assert.equal(normalizeIcd('C34.'), 'C34');
+  assert.equal(normalizeIcd('C7A1'), 'C7A.1');
+  for (const raw of ['c50,9', 'C509', 'E210', 'C34.']) {
+    assert.ok(isWellFormedIcd(normalizeIcd(raw)), `${raw} kabul edilmeliydi`);
+  }
+  assert.ok(!isWellFormedIcd(normalizeIcd('C34..1')));
+  assert.ok(!isWellFormedIcd(normalizeIcd('C3.41')));
+});
+
+test('ICD onek karsilastirmasi nokta yazimindan bagimsizdir', () => {
+  assert.ok(icdHasPrefix('C43.1', 'C43'));
+  assert.ok(icdHasPrefix('E34.0', 'E340'));
+  assert.ok(icdHasPrefix('E340', 'E34.0'));
+  assert.ok(!icdHasPrefix('C50.9', 'C43'));
+  assert.equal(matchCode(bundle, 'net-tanilar', 'E34.0').entry.code, 'E34.0');
+  assert.equal(matchCode(bundle, 'net-tanilar', normalizeIcd('E340')).entry.code, 'E34.0');
 });
 
 test('normalizeIcd Turkce harfleri ASCII karsiligina cevirir', () => {
@@ -81,4 +106,51 @@ test('Wizard basta start dugumunde ve geri alinamaz durumda', () => {
 
 test('Wizard tanimsiz secenekte hata firlatir', () => {
   assert.throws(() => newWizard().choose('olmayan-secenek'), /Tanimsiz secenek/);
+});
+
+test('Wizard gecersiz secimde geri alma gecmisini kirletmez', () => {
+  const wizard = newWizard();
+  assert.throws(() => wizard.choose('olmayan-secenek'));
+  assert.equal(wizard.canGoBack, false, 'hatali secim gecmise yazilmamali');
+  wizard.choose('fdg');
+  assert.throws(() => wizard.choose('fdg'), /secim yapilamaz/);
+  assert.equal(wizard.history.length, 1);
+});
+
+test('submitIcd yanlis adimda durumu degistirmez', () => {
+  const wizard = newWizard();
+  const result = wizard.submitIcd('C34');
+  assert.equal(result.ok, false);
+  assert.equal(wizard.state.code, '');
+  assert.equal(wizard.canGoBack, false);
+});
+
+test('compareDataVersion surumleri sayisal karsilastirir', () => {
+  assert.ok(compareDataVersion('2024.04.30+2', '2024.04.30+1') > 0);
+  assert.ok(compareDataVersion('2024.04.30+10', '2024.04.30+9') > 0, '+10, +9\'dan yeni olmali (metin karsilastirmasi degil)');
+  assert.ok(compareDataVersion('2024.05.01+1', '2024.04.30+9') > 0);
+  assert.equal(compareDataVersion('2024.04.30+1', '2024.04.30+1'), 0);
+  assert.equal(compareDataVersion('bozuk', '2024.04.30+1'), null);
+});
+
+test('isNewerBundle eski veya taninmayan paketi kabul etmez', () => {
+  const current = { meta: { dataVersion: '2024.04.30+2' }, generatedAt: '2026-09-21T00:00:00.000Z' };
+  const at = (dataVersion, generatedAt) => ({ meta: { dataVersion }, generatedAt });
+  assert.equal(isNewerBundle(at('2024.04.30+3', '2026-01-01T00:00:00.000Z'), current), true);
+  assert.equal(isNewerBundle(at('2024.04.30+1', '2027-01-01T00:00:00.000Z'), current), false, 'eski veri surumu geri alinmamali');
+  assert.equal(isNewerBundle(at('2024.04.30+2', '2026-10-01T00:00:00.000Z'), current), true, 'ayni surumde yeni derleme');
+  assert.equal(isNewerBundle(at('2024.04.30+2', '2026-09-21T00:00:00.000Z'), current), false, 'ayni paket');
+  assert.equal(isNewerBundle(at('2024.04.30+2', '2026-01-01T00:00:00.000Z'), current), false, 'ayni surumde eski derleme');
+  assert.equal(isNewerBundle(at('yeni', '2027-01-01T00:00:00.000Z'), current), false);
+  assert.equal(isNewerBundle(null, current), false);
+});
+
+test('createBundle eksik veya bozuk paketi reddeder', () => {
+  const good = loadBundle();
+  assert.doesNotThrow(() => createBundle(good));
+  assert.throws(() => createBundle(null), /bulunamadi/);
+  assert.throws(() => createBundle({ ...good, rules: undefined }), /rules/);
+  assert.throws(() => createBundle({ ...good, rules: { ...good.rules, entryNode: 'yok' } }), /entryNode/);
+  assert.throws(() => createBundle({ ...good, quickPicks: [] }), /quickPicks/);
+  assert.throws(() => createBundle({ meta: { dataVersion: '2024.04.30+9' } }), /eksik veya bozuk/);
 });

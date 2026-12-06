@@ -205,6 +205,7 @@ body {
 }
 
 .splash__title {
+  display: block;
   margin: 0;
   font-size: clamp(2.25rem, 9vw, 3rem);
   font-weight: 900;
@@ -228,16 +229,6 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   animation: pulse 2.4s ease-in-out infinite;
-}
-
-.splash__footer {
-  position: absolute;
-  bottom: 1.5rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: rgba(191, 219, 254, 0.8);
 }
 
 /* ---------- Uygulama iskeleti ---------- */

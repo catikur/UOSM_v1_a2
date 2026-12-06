@@ -15,7 +15,9 @@ npm run serve      # http://localhost:4173
 ```
 
 `npm run serve` gerekir cunku `bundle.json` tazelemesi `file://` uzerinde
-calismaz (tarayici `fetch`'e izin vermez).
+calismaz (tarayici `fetch`'e izin vermez). Sunucu varsayilan olarak yalnizca
+bu bilgisayardan erisilir (`127.0.0.1`); yerel agdaki bir telefondan denemek
+icin `HOST=0.0.0.0 npm run serve`. Gizli dosyalar (`.git`, `.env` ...) sunulmaz.
 
 ## Commit etmeden once
 

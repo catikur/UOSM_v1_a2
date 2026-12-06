@@ -14,12 +14,26 @@ const TR_TO_ASCII = { İ: 'I', I: 'I', ı: 'I', Ş: 'S', ş: 'S', Ğ: 'G', ğ: '
 
 /**
  * Kullanici girdisini kanonik ICD-10 bicimine getirir.
- * Bosluklari ve ayraclari temizler, harfleri buyutur.
+ * Bosluklari ve ayraclari temizler, harfleri buyutur. Turkce klavyede
+ * ondalik ayirac olarak yazilan virgulu noktaya cevirir (C50,9 -> C50.9)
+ * ve noktasiz yazilmis alt kodu kanonik bicime getirir (C509 -> C50.9),
+ * boylece rapora/panoya giden kod her zaman ayni yazimla cikar.
  */
 export function normalizeIcd(raw) {
   if (typeof raw !== 'string') return '';
   const mapped = [...raw.trim()].map((ch) => TR_TO_ASCII[ch] ?? ch).join('');
-  return mapped.toUpperCase().replace(/[\s\-_/]/g, '');
+  let code = mapped.toUpperCase().replace(/[\s\-_/]/g, '').replace(/,/g, '.');
+  if (code.endsWith('.') && code.indexOf('.') === code.length - 1) code = code.slice(0, -1);
+  if (!code.includes('.') && code.length > 3) code = `${code.slice(0, 3)}.${code.slice(3)}`;
+  return code;
+}
+
+/** Karsilastirma anahtari: noktalari atar (C34.1 ve C341 ayni kabul edilir). */
+export const icdKey = (code) => String(code ?? '').replace(/\./g, '');
+
+/** `code` ICD kodu `prefix` ile basliyor mu? (Nokta yazimindan bagimsiz.) */
+export function icdHasPrefix(code, prefix) {
+  return icdKey(code).startsWith(icdKey(prefix));
 }
 
 /** Girdinin ICD-10 bicimine uyup uymadigini soyler. */
@@ -52,7 +66,7 @@ export function evaluatePredicate(pred, ctx) {
   if (pred.not) return !evaluatePredicate(pred.not, ctx);
   if (pred.icdStartsWith) {
     const icd = ctx.code || '';
-    return pred.icdStartsWith.some((prefix) => icd.startsWith(prefix));
+    return pred.icdStartsWith.some((prefix) => icdHasPrefix(icd, prefix));
   }
   if (pred.tracerIs) return pred.tracerIs.includes(ctx.tracerId);
   if (pred.facilityIs) return pred.facilityIs.includes(ctx.facilityId);
@@ -82,11 +96,11 @@ export function resolveCodeSet(bundle, setId, seen = new Set()) {
  */
 export function matchCode(bundle, setId, code) {
   const set = resolveCodeSet(bundle, setId);
+  const plain = icdKey(code);
   let best = null;
   for (const entry of set.codes) {
-    const key = entry.code.replace('.', '');
-    const plain = code.replace('.', '');
-    if (plain.startsWith(key) && (!best || key.length > best.code.replace('.', '').length)) best = entry;
+    const key = icdKey(entry.code);
+    if (plain.startsWith(key) && (!best || key.length > icdKey(best.code).length)) best = entry;
   }
   return { set, entry: best, matched: Boolean(best) };
 }
@@ -95,7 +109,7 @@ export function matchCode(bundle, setId, code) {
 export function resolveMarker(bundle, code, tracerId) {
   const markers = bundle.tumorMarkers;
   for (const mapping of markers.mappings) {
-    if (mapping.codes.some((prefix) => code.startsWith(prefix))) return mapping;
+    if (mapping.codes.some((prefix) => icdHasPrefix(code, prefix))) return mapping;
   }
   const override = (markers.tracerOverrides || []).find((o) => o.tracer === tracerId);
   if (override) return override;
@@ -262,12 +276,15 @@ export class Wizard {
 
   /** Kullanicinin secimini isler. */
   choose(optionId) {
+    if (this.state.outcome || this.state.nodeId === '__icd__') {
+      throw new Error(`Bu adimda secim yapilamaz: ${this.state.outcome ? 'sonuc ekrani' : 'ICD girisi'}`);
+    }
     const node = this._node(this.state.nodeId);
-    this._push();
 
     if (node.optionsFrom === 'tracers') {
       const option = tracerOptions(this.bundle).find((o) => o.id === optionId);
       if (!option) throw new Error(`Tanimsiz secenek: ${optionId}`);
+      this._push();
       const tracer = option._tracer;
       this.state.tracerId = tracer.id;
       this.state.trail.push(chipLabel(tracer.label));
@@ -287,6 +304,7 @@ export class Wizard {
       .find((o) => o.id === optionId);
     if (!option) throw new Error(`Tanimsiz veya gorunur olmayan secenek: ${node.id}/${optionId}`);
 
+    this._push();
     this.state.trail.push(chipLabel(renderTemplate(option.label, ctx)));
     if (option.setsFacility) this.state.facilityId = option.setsFacility;
 
@@ -311,6 +329,9 @@ export class Wizard {
    * Basarisizlik durumunda {ok:false, error} doner; durum degismez.
    */
   submitIcd(raw) {
+    if (this.state.nodeId !== '__icd__' || this.state.outcome) {
+      return { ok: false, error: 'Bu adimda ICD kodu beklenmiyor.' };
+    }
     const code = normalizeIcd(raw);
     if (!code) return { ok: false, error: 'Lutfen bir ICD-10 kodu girin.' };
     if (!isWellFormedIcd(code)) {
@@ -351,8 +372,59 @@ export class Wizard {
   }
 }
 
-/** Veri dosyalarini tek bir pakete toplar ve butunlugunu dogrular. */
+/**
+ * Paketin calisabilmesi icin gereken asgari yapiyi denetler. Ayrintili
+ * dogrulama scripts/validate.mjs'tedir; burasi calisma zamaninda (ornegin
+ * agdan cekilen bundle.json yarim/bozuk geldiginde) uygulamayi korur.
+ */
+function assertBundleShape(bundle) {
+  const problems = [];
+  const isObj = (v) => v != null && typeof v === 'object' && !Array.isArray(v);
+  if (!isObj(bundle.meta) || typeof bundle.meta.dataVersion !== 'string') problems.push('meta.dataVersion');
+  if (!isObj(bundle.meta?.app) || !isObj(bundle.meta?.regulation?.trackedRevision) || !isObj(bundle.meta?.disclaimer)) problems.push('meta');
+  if (!isObj(bundle.rules) || !Array.isArray(bundle.rules.nodes) || typeof bundle.rules.entryNode !== 'string') problems.push('rules');
+  else if (!bundle.rules.nodes.some((n) => n?.id === bundle.rules.entryNode)) problems.push('rules.entryNode');
+  if (!isObj(bundle.tracers) || !Array.isArray(bundle.tracers.tracers) || !bundle.tracers.tracers.length) problems.push('tracers');
+  if (!isObj(bundle.codeSets) || !Array.isArray(bundle.codeSets.sets)) problems.push('codeSets');
+  if (!isObj(bundle.tumorMarkers) || !Array.isArray(bundle.tumorMarkers.mappings) || !isObj(bundle.tumorMarkers.default)) problems.push('tumorMarkers');
+  if (!isObj(bundle.quickPicks) || !isObj(bundle.quickPicks.byTracer)) problems.push('quickPicks');
+  if (problems.length) throw new Error(`Veri paketi eksik veya bozuk: ${problems.join(', ')}`);
+}
+
+/**
+ * `dataVersion` degerlerini karsilastirir ("YYYY.MM.DD+N").
+ * a > b ise pozitif, esitse 0, a < b ise negatif; bicim taninmazsa null.
+ */
+export function compareDataVersion(a, b) {
+  const parse = (v) => {
+    const m = /^(\d{4})\.(\d{2})\.(\d{2})\+(\d+)$/.exec(String(v ?? ''));
+    return m ? m.slice(1).map(Number) : null;
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  if (!pa || !pb) return null;
+  for (let i = 0; i < pa.length; i += 1) if (pa[i] !== pb[i]) return pa[i] - pb[i];
+  return 0;
+}
+
+/**
+ * Agdan gelen paket eldekinden GERCEKTEN yeni mi? Daha eski bir onbellek
+ * kopyasi veya bicimi taninmayan bir surum asla eldekinin yerine gecmez.
+ * Ayni veri surumunde yalnizca daha yeni bir derleme (generatedAt) kabul edilir.
+ */
+export function isNewerBundle(candidate, current) {
+  const cmp = compareDataVersion(candidate?.meta?.dataVersion, current?.meta?.dataVersion);
+  if (cmp == null) return false;
+  if (cmp !== 0) return cmp > 0;
+  const fresh = Date.parse(candidate?.generatedAt ?? '');
+  const known = Date.parse(current?.generatedAt ?? '');
+  if (Number.isNaN(fresh)) return false;
+  return Number.isNaN(known) || fresh > known;
+}
+
+/** Veri dosyalarini tek bir pakete toplar ve asgari butunlugunu dogrular. */
 export function createBundle(parts) {
+  if (parts == null || typeof parts !== 'object') throw new Error('Veri paketi bulunamadi.');
   const bundle = {
     meta: parts.meta,
     rules: parts.rules,
@@ -362,5 +434,6 @@ export function createBundle(parts) {
     quickPicks: parts.quickPicks,
     generatedAt: parts.generatedAt || null,
   };
+  assertBundleShape(bundle);
   return bundle;
 }

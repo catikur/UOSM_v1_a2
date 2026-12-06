@@ -14,6 +14,9 @@ dondurur.
 
 ---
 
+**Canli surum:** <https://catikur.github.io/UOSM_v1_a2/> (GitHub Pages; `main`
+dalina her gonderimde `.github/workflows/pages.yml` ile yeniden yayimlanir).
+
 ## Hizli baslangic
 
 ```bash

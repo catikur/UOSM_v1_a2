@@ -123,6 +123,28 @@ Bunun kazandirdigi sey `--check` modu: CI, `index.html`'in kaynakla uyumlu
 oldugunu bayt duzeyinde dogrulayabilir. Biri `data/rules.json`'i degistirip
 derlemeyi unuttuysa CI yakalar.
 
+Asil derleme `scripts/lib/build-core.mjs` icindedir ve **dosya yazmaz**;
+`build.mjs` yalnizca sonucu yazar ya da karsilastirir. Testler ayni cekirdegi
+bellekte calistirir, boylece test kosusu bayat bir `index.html`'i sessizce
+yeniden yazip surukleme denetimini etkisiz kilamaz.
+
+### Icerik Guvenlik Politikasi (CSP)
+
+`index.html` basinda bir CSP `<meta>` etiketi vardir. Derleme, satir ici betik
+ve stil bloklarinin `sha256` parmak izini hesaplayip politikaya yazar; bunlarin
+disinda hicbir betik/stil calismaz, dis kaynak yuklenemez, form gonderilemez
+ve yalnizca ayni kokene (`bundle.json`) istek atilabilir. Sablona satir ici
+`style="..."` niteligi eklemek bu yuzden ise yaramaz; sinif kullanin.
+
+### Calisma zamani tazeleme kurallari
+
+- Yalnizca eldekinden **daha yeni** (`dataVersion`, esitse `generatedAt`)
+  bir paket kabul edilir; eski bir onbellek kopyasi veriyi geriye almaz.
+- Paket once yapisal olarak denetlenir ve deneme amacli calistirilir; bozuk
+  veya yarim bir `bundle.json` uygulamayi kiramaz.
+- Kullanici bir degerlendirmenin ortasindaysa akis bolunmez: yeni paket
+  bekletilir, "Bastan basla" ile (ya da basa donuldugunde) devreye girer.
+
 ### Modul birlestirme
 
 `scripts/lib/bundle-modules.mjs`, uc ES modulunu tek bir IIFE'ye birlestiren

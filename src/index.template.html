@@ -2,6 +2,8 @@
 <html lang="tr" data-theme="light">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="{{THEME_COLOR}}">
   <meta name="description" content="{{DESCRIPTION}}">
@@ -34,17 +36,16 @@
       </span>
     </span>
 
-    <h1 class="splash__title">
+    <span class="splash__title">
       <span>PET/BT</span>
       <span class="accent">SGK REHBERI</span>
-    </h1>
+    </span>
 
     <span class="splash__cta">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
       Baslamak icin dokunun
     </span>
 
-    <span class="splash__footer">Gelistirici: {{AUTHOR}}</span>
   </button>
 
   <!-- Ana uygulama -->
@@ -81,7 +82,7 @@
     </main>
 
     <footer class="footer">
-      <p class="footer__meta">Gelistirici: <span id="app-author"></span> &middot; <span id="data-version"></span></p>
+      <p class="footer__meta"><span id="data-version"></span></p>
       <p>{{DISCLAIMER}}</p>
     </footer>
   </div>
@@ -90,7 +91,7 @@
   <div id="live-region" class="visually-hidden" role="status" aria-live="polite"></div>
 
   <noscript>
-    <div class="app" style="opacity:1">
+    <div class="app">
       <div class="card"><div class="card__body">
         <h2 class="question">JavaScript gerekli</h2>
         <p class="hint">Bu karar destek araci calismak icin JavaScript kullanir. Lutfen tarayicinizda JavaScript'i etkinlestirin.</p>

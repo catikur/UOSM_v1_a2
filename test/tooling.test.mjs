@@ -8,7 +8,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import { p } from '../scripts/lib/paths.mjs';
+import { buildOutputs } from '../scripts/lib/build-core.mjs';
 
 const read = (file) => fs.readFileSync(p(file), 'utf8');
 
@@ -50,12 +52,46 @@ test('gomulu JSON betigi erken kapatamaz', () => {
 });
 
 test('derleme yeniden uretilebilir (ayni girdi -> ayni cikti)', () => {
-  // Calisma agacindaki dosyaya degil, ust uste iki derlemeye bakar:
-  // boylece test bayat bir index.html'den etkilenmez.
-  execFileSync('node', [p('scripts/build.mjs')], { encoding: 'utf8' });
-  const first = read('index.html');
-  execFileSync('node', [p('scripts/build.mjs')], { encoding: 'utf8' });
-  assert.equal(read('index.html'), first, 'ikinci derleme farkli cikti uretti');
+  // Iki derleme BELLEKTE yapilir; calisma agacina hicbir sey yazilmaz.
+  // (Onceden bu test build.mjs'i calistirip index.html'i yerinde yeniden
+  // yaziyordu; bu da bayat bir index.html'i sessizce "duzeltip" yukaridaki
+  // surukleme testini sonraki calistirmalarda etkisiz kiliyordu.)
+  const fixedClock = () => new Date('2000-01-01T00:00:00.000Z');
+  const first = buildOutputs({ now: fixedClock }).outputs;
+  const second = buildOutputs({ now: fixedClock }).outputs;
+  assert.deepEqual(second, first, 'ikinci derleme farkli cikti uretti');
+});
+
+test('testler calisma agacindaki uretilmis dosyalari degistirmez', () => {
+  const files = ['index.html', 'bundle.json', 'manifest.webmanifest', 'data/build.lock.json'];
+  const fingerprint = () => files.map((f) => crypto.createHash('sha256').update(read(f)).digest('hex'));
+  const before = fingerprint();
+  buildOutputs();
+  execFileSync('node', [p('scripts/build.mjs'), '--check'], { encoding: 'utf8', stdio: 'pipe' });
+  assert.deepEqual(fingerprint(), before);
+});
+
+test('arayuzde gelistirici/doktor adi gibi sabit kisisel bilgi yok', () => {
+  const html = read('index.html');
+  assert.ok(!/gelistirici/i.test(html), 'index.html "Gelistirici" ibaresi icermemeli');
+  assert.ok(!/Dr\.\s*[A-Z]\./.test(html), 'index.html doktor adi/bas harfleri icermemeli');
+  const meta = JSON.parse(read('data/meta.json'));
+  assert.equal(meta.app.author, undefined, 'meta.app.author kaldirildi; sema da artik kabul etmiyor');
+});
+
+test('Icerik Guvenlik Politikasi satir ici betik ve stilin parmak iziyle eslesir', () => {
+  const html = read('index.html');
+  const csp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/)?.[1];
+  assert.ok(csp, 'CSP meta etiketi bulunmali');
+  assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<style>'), 'CSP, stil ve betikten once gelmeli');
+  const hash = (text) => `'sha256-${crypto.createHash('sha256').update(text, 'utf8').digest('base64')}'`;
+  const style = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  assert.match(csp, /default-src 'none'/);
+  assert.ok(csp.includes(`script-src ${hash(script)}`), 'betik parmak izi uyusmuyor');
+  assert.ok(csp.includes(`style-src ${hash(style)}`), 'stil parmak izi uyusmuyor');
+  assert.ok(!/unsafe-inline|unsafe-eval/.test(csp), csp);
+  assert.ok(!/\sstyle="/.test(html.replace(/<script type="application\/json"[\s\S]*?<\/script>/, '')), 'satir ici style="" CSP tarafindan engellenir');
 });
 
 test('manifest ve bundle.json uretiliyor', () => {

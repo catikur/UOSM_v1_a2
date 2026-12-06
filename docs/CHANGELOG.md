@@ -4,6 +4,42 @@ Bicim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/).
 Surumleme: uygulama surumu `package.json`'da, veri surumu
 `data/meta.json` → `dataVersion` alanindadir.
 
+## [2.1.0] — 2026-12-06
+
+### Kaldirildi
+
+- Arayuzdeki sabit "Gelistirici: Dr. ..." satiri (giris ekrani ve alt bilgi).
+  `meta.app.author` alani veriden ve semadan cikarildi; bir test, derlenmis
+  `index.html`'de doktor adi/bas harfleri kalmadigini denetler.
+
+### Duzeltildi
+
+- Bir kopyada `data/meta.json` degistirilmis ama `index.html` yeniden
+  derlenmemisti; eski ad ekranda kaliyordu ve asagidaki test hatasi
+  yuzunden surukleme denetimi bunu yakalayamiyordu.
+- Testler `index.html`'i yerinde yeniden yaziyordu; bu da bayat bir derlemeyi
+  sessizce "duzeltip" surukleme denetimini sonraki kosularda etkisiz kiliyordu.
+  Derleme cekirdegi (`scripts/lib/build-core.mjs`) artik dosya yazmiyor.
+- ICD girisi: ondalik virgul kabul ediliyor (`C50,9` → `C50.9`), noktasiz alt
+  kod kanonik bicime getiriliyor (`C509` → `C50.9`); kod eslestirmeleri nokta
+  yazimindan bagimsiz.
+- Calisma zamani tazeleme: eski bir `bundle.json` gomulu veriyi geriye
+  alabiliyor, bozuk bir paket uygulamayi kirabiliyor ve yeni veri kullanicinin
+  yarim kalan degerlendirmesini sifirliyordu. Uc durum da giderildi.
+- `Wizard.choose` gecersiz secimde geri alma gecmisine bos adim yaziyordu.
+- Tema: sistem tercihi ilk acilista kalici olarak kaydediliyordu; artik yalnizca
+  kullanici dugmeye basinca kaydediliyor, aksi halde sistem ayari izleniyor.
+- Gelistirme sunucusu: onek karsilastirmasi yuzunden kardes klasorlere
+  cikilabiliyordu, `.git` gibi gizli dosyalari sunuyordu, bozuk bir adreste
+  cokuyordu ve tum ag arayuzlerinden erisilebiliyordu.
+- Giris ekraninda `<button>` icindeki `<h1>` (gecersiz HTML) kaldirildi.
+
+### Eklendi
+
+- Parmak izli Icerik Guvenlik Politikasi (CSP) ve `no-referrer`.
+- CI is akisina zaman asimi siniri.
+- 12 yeni test (toplam 83).
+
 ## [2.0.0] — 2026-09-21
 
 Tek dosyalik prototipten veri odakli, test edilen bir projeye gecis.

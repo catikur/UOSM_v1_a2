@@ -6,7 +6,7 @@
  * yerlestirilmez. Metinler textContent ile, ikonlar ise yalnizca
  * src/icons.js icindeki sabit SVG tablosundan yazilir.
  */
-import { Wizard, createBundle } from './engine.js';
+import { Wizard, createBundle, isNewerBundle } from './engine.js';
 import { icon } from './icons.js';
 
 /* ---------------------------------------------------------------- yardimci */
@@ -59,28 +59,37 @@ export function mountApp(rootBundle, options = {}) {
     theme: $('#btn-theme'),
     subtitle: $('#app-subtitle'),
     dataVersion: $('#data-version'),
-    author: $('#app-author'),
     toast: $('#toast'),
     live: $('#live-region'),
   };
 
   /* ---- tema ---- */
 
+  // Tercih yalnizca kullanici dugmeye bastiginda kaydedilir. Kayit yoksa
+  // isletim sisteminin acik/koyu ayari izlenir (sonradan degisse bile).
   const THEME_KEY = 'petct-sgk-theme';
+  const darkQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+  function storedTheme() {
+    try {
+      const value = localStorage.getItem(THEME_KEY);
+      return value === 'dark' || value === 'light' ? value : null;
+    } catch { return null; /* gizli sekme vb. */ }
+  }
   function applyTheme(theme) {
     document.documentElement.dataset.theme = theme;
     dom.theme.replaceChildren(iconEl(theme === 'dark' ? 'sun' : 'moon'));
     dom.theme.setAttribute('aria-label', theme === 'dark' ? 'Acik temaya gec' : 'Koyu temaya gec');
-    try { localStorage.setItem(THEME_KEY, theme); } catch { /* gizli sekmede sessizce gec */ }
   }
   function initTheme() {
-    let stored = null;
-    try { stored = localStorage.getItem(THEME_KEY); } catch { /* yoksay */ }
-    const preferred = stored || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    applyTheme(preferred);
+    applyTheme(storedTheme() || (darkQuery?.matches ? 'dark' : 'light'));
+    darkQuery?.addEventListener?.('change', (event) => {
+      if (!storedTheme()) applyTheme(event.matches ? 'dark' : 'light');
+    });
   }
   dom.theme.addEventListener('click', () => {
-    applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* gizli sekmede sessizce gec */ }
   });
 
   /* ---- bildirim ---- */
@@ -103,7 +112,6 @@ export function mountApp(rootBundle, options = {}) {
     const rev = bundle.meta.regulation.trackedRevision;
     dom.subtitle.textContent = rev.label;
     dom.dataVersion.textContent = `Veri surumu ${bundle.meta.dataVersion}`;
-    dom.author.textContent = bundle.meta.app.author;
     document.title = bundle.meta.app.title;
   }
 
@@ -276,6 +284,15 @@ export function mountApp(rootBundle, options = {}) {
 
   /* ---- akis kontrolu ---- */
 
+  /**
+   * Akisi basa alir. Bu arada arka planda daha yeni bir veri paketi
+   * indirilmisse, yeni degerlendirme o paketle baslar.
+   */
+  function resetFlow() {
+    if (!applyPendingBundle()) wizard.reset();
+    paint();
+  }
+
   function select(optionId) {
     try {
       wizard.choose(optionId);
@@ -283,8 +300,7 @@ export function mountApp(rootBundle, options = {}) {
     } catch (error) {
       console.error(error);
       toast('Beklenmeyen bir durum olustu, akis basa alindi.');
-      wizard.reset();
-      paint();
+      resetFlow();
     }
   }
 
@@ -297,15 +313,22 @@ export function mountApp(rootBundle, options = {}) {
     else renderQuestion(view);
   }
 
-  dom.back.addEventListener('click', () => { if (wizard.back()) paint(); });
-  dom.reset.addEventListener('click', () => { wizard.reset(); paint(); });
+  function goBack() {
+    if (!wizard.back()) return;
+    // Basa donulduyse bekleyen yeni veri artik guvenle devreye alinabilir.
+    if (!wizard.canGoBack) applyPendingBundle();
+    paint();
+  }
+
+  dom.back.addEventListener('click', goBack);
+  dom.reset.addEventListener('click', resetFlow);
 
   // Klavye: 1-9 secenek, Backspace geri, Esc basa don
   document.addEventListener('keydown', (event) => {
     if (dom.app.hidden) return;
     const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
-    if (event.key === 'Escape') { wizard.reset(); paint(); return; }
-    if (event.key === 'Backspace' && !typing) { event.preventDefault(); if (wizard.back()) paint(); return; }
+    if (event.key === 'Escape') { resetFlow(); return; }
+    if (event.key === 'Backspace' && !typing) { event.preventDefault(); goBack(); return; }
     if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
     if (/^[1-9]$/.test(event.key)) {
       const buttons = dom.body.querySelectorAll('.choice');
@@ -315,28 +338,56 @@ export function mountApp(rootBundle, options = {}) {
 
   /* ---- veri tazeleme ---- */
 
+  /** Indirilmis ama henuz devreye alinmamis daha yeni veri paketi. */
+  let pendingBundle = null;
+
+  function applyBundle(next) {
+    bundle = next;
+    wizard = new Wizard(bundle);
+    pendingBundle = null;
+    paintChrome();
+    toast(`Veri guncellendi: surum ${bundle.meta.dataVersion}`);
+  }
+
+  function applyPendingBundle() {
+    if (!pendingBundle) return false;
+    applyBundle(pendingBundle);
+    return true;
+  }
+
   /**
    * Arka planda daha yeni bir veri paketi arar.
+   * - Yalnizca eldekinden GERCEKTEN yeni bir paket kabul edilir; eski bir
+   *   onbellek kopyasi gomulu veriyi geriye almaz.
+   * - Paket once dogrulanir ve deneme amacli calistirilir; bozuk/yarim bir
+   *   bundle.json uygulamayi kiramaz.
+   * - Kullanici bir degerlendirmenin ortasindaysa akisi bolmez: paket
+   *   bekletilir ve "Bastan basla" ile (ya da basa donuldugunde) devreye girer.
    * Basarisiz olursa sessizce gomulu anlik goruntuyle devam eder;
    * cevrimdisi veya file:// kullanimi bu yuzden bozulmaz.
    */
   async function refreshBundle({ silent = true } = {}) {
     const rt = bundle.meta.runtime;
     if (!rt?.autoRefresh || !rt.bundleUrl) return false;
+    if (location.protocol === 'file:') return false; // file:// uzerinde fetch zaten calismaz
     try {
       const response = await fetch(`${rt.bundleUrl}?t=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const fresh = await response.json();
-      if (!fresh?.meta?.dataVersion) throw new Error('Paket bicimi taninmadi');
-      if (fresh.meta.dataVersion === bundle.meta.dataVersion && fresh.generatedAt === bundle.generatedAt) return false;
+      const candidate = createBundle(await response.json());
+      const newest = pendingBundle || bundle;
+      if (!isNewerBundle(candidate, newest)) return false;
+      new Wizard(candidate).currentView(); // deneme: paket gercekten calisiyor mu?
 
-      bundle = createBundle({ ...fresh, generatedAt: fresh.generatedAt });
-      wizard = new Wizard(bundle);
-      paintChrome();
-      paint();
-      toast(`Veri guncellendi: surum ${bundle.meta.dataVersion}`);
+      if (wizard.canGoBack) {
+        pendingBundle = candidate;
+        toast(`Yeni veri surumu (${candidate.meta.dataVersion}) indirildi; "Bastan basla" ile devreye girer.`);
+      } else {
+        applyBundle(candidate);
+        paint();
+      }
       return true;
     } catch (error) {
+      console.warn('Veri tazeleme atlandi:', error);
       if (!silent) toast('Guncel veri alinamadi; gomulu surum kullaniliyor.');
       return false;
     }
