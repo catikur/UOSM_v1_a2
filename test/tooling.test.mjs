@@ -9,6 +9,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { p } from '../scripts/lib/paths.mjs';
 import { buildOutputs } from '../scripts/lib/build-core.mjs';
 
@@ -71,12 +72,27 @@ test('testler calisma agacindaki uretilmis dosyalari degistirmez', () => {
   assert.deepEqual(fingerprint(), before);
 });
 
-test('arayuzde gelistirici/doktor adi gibi sabit kisisel bilgi yok', () => {
+test('depoda gelistirici/doktor adi gibi sabit kisisel bilgi yok', () => {
   const html = read('index.html');
   assert.ok(!/gelistirici/i.test(html), 'index.html "Gelistirici" ibaresi icermemeli');
-  assert.ok(!/Dr\.\s*[A-Z]\./.test(html), 'index.html doktor adi/bas harfleri icermemeli');
   const meta = JSON.parse(read('data/meta.json'));
   assert.equal(meta.app.author, undefined, 'meta.app.author kaldirildi; sema da artik kabul etmiyor');
+
+  // Yalnizca arayuz degil: README, belgeler, legacy/ dahil hicbir dosyada imza kalmamali.
+  const SIGNATURE = /Geli[s\u015f]tirici\s*:|\bDr\.\s*[A-Z\u00c7\u011e\u0130\u00d6\u015e\u00dc]\.\s*(?:[A-Z\u00c7\u011e\u0130\u00d6\u015e\u00dc]\.)?/u;
+  const SKIP_DIRS = new Set(['.git', 'node_modules', '.cache', '.tmp', 'coverage']);
+  const SELF = path.relative(p(), fileURLToPath(import.meta.url));
+  const offenders = [];
+  (function walk(dir) {
+    for (const entry of fs.readdirSync(p(dir), { withFileTypes: true })) {
+      const rel = path.join(dir, entry.name);
+      if (entry.isDirectory()) { if (!SKIP_DIRS.has(entry.name)) walk(rel); continue; }
+      if (rel === SELF || !/\.(html|md|json|js|mjs|css|yml|webmanifest|txt)$|^LICENSE$/.test(entry.name)) continue;
+      const lines = fs.readFileSync(p(rel), 'utf8').split('\n');
+      lines.forEach((line, i) => { if (SIGNATURE.test(line)) offenders.push(`${rel}:${i + 1}: ${line.trim().slice(0, 80)}`); });
+    }
+  })('');
+  assert.deepEqual(offenders, [], `imza/doktor adi bulundu:\n${offenders.join('\n')}`);
 });
 
 test('Icerik Guvenlik Politikasi satir ici betik ve stilin parmak iziyle eslesir', () => {

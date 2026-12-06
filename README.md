@@ -109,8 +109,9 @@ Ayrinti: **[docs/otomatik-guncelleme.md](docs/otomatik-guncelleme.md)**
 ## Orijinal surumden farklar
 
 Proje, tek dosyalik bir HTML prototipinden gelistirildi. O dosya
-`legacy/pet_ct_sgk_uygunluk_rehberi.original.html` icinde **degistirilmeden**
-duruyor; asagidaki iddialar ona karsi dogrulanabilir.
+`legacy/pet_ct_sgk_uygunluk_rehberi.original.html` icinde duruyor (yalnizca
+gelistirici imzasi cikarildi, satir numaralari korundu); asagidaki iddialar
+ona karsi dogrulanabilir.
 
 Bulunup duzeltilen 19 sorunun tamami, neden onemli olduklari ve hangi testle
 sabitlendikleri: **[docs/duzeltmeler.md](docs/duzeltmeler.md)**
@@ -160,4 +161,4 @@ bekledikleri acikca belirtilir.
 
 ## Lisans
 
-[MIT](LICENSE) · Gelistirici: Dr. A. Y.
+[MIT](LICENSE)

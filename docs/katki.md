@@ -71,7 +71,7 @@ src/         Motor, UI, ikonlar, stil, HTML sablonu.
 scripts/     Derleme, dogrulama, belge uretimi, kaynak izleme.
 test/        node:test testleri.
 docs/        Belgeler (bazilari uretilir).
-legacy/      Orijinal tek dosyalik surum. Degistirilmez.
+legacy/      Orijinal tek dosyalik surum (imza haric). Degistirilmez.
 index.html   URETILIR. Elle duzenlemeyin.
 ```
 

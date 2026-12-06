@@ -8,9 +8,11 @@ Surumleme: uygulama surumu `package.json`'da, veri surumu
 
 ### Kaldirildi
 
-- Arayuzdeki sabit "Gelistirici: Dr. ..." satiri (giris ekrani ve alt bilgi).
-  `meta.app.author` alani veriden ve semadan cikarildi; bir test, derlenmis
-  `index.html`'de doktor adi/bas harfleri kalmadigini denetler.
+- Arayuzdeki sabit gelistirici imzasi (doktor adi; giris ekrani ve alt bilgi).
+  `meta.app.author` alani veriden ve semadan cikarildi; bir test, depodaki
+  hicbir dosyada doktor adi/bas harfleri kalmadigini denetler. Ayni imza
+  README'den ve `legacy/` altindaki orijinal HTML'den de cikarildi (orijinalde
+  satir numaralari korundu).
 
 ### Duzeltildi
 
