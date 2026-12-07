@@ -43,8 +43,8 @@ test('FDG / tani kitle boyutu kurallari', () => {
 });
 
 test('FDG / tani yalnizca tani listesindeki ICD kodlarinda soruluyor', () => {
-  // Liste: C00-C32, C34, C37, C38, C49, C71, C74, C80, D48.9 (klinik ekip, 2026-12-07)
-  for (const icd of ['C00', 'C15', 'C16.3', 'C18.7', 'C17', 'C22', 'C24', 'C25', 'C32', 'C34.1', 'C37', 'C38', 'C49', 'C71', 'C74', 'C80', 'D48.9']) {
+  // Liste: C00-C14, C17, C22-C25, C32, C34, C37, C38, C49, C71, C74, C80, D48.9 (klinik ekip, 2026-12-07)
+  for (const icd of ['C00', 'C10.9', 'C14', 'C17', 'C22', 'C23', 'C24', 'C25', 'C32', 'C34.1', 'C37', 'C38', 'C49', 'C71', 'C74', 'C80', 'D48.9']) {
     const { view } = walk(['fdg', { icd }, 'tani']);
     assert.equal(view.kind, 'question', `${icd} icin kitle boyutu sorulmaliydi`);
     assert.equal(view.nodeId, 'fdg_tani', icd);
@@ -54,7 +54,8 @@ test('FDG / tani yalnizca tani listesindeki ICD kodlarinda soruluyor', () => {
 
 test('FDG / tani listesi disindaki kodda boyut sorulmadan kapsam disi', () => {
   // Hepsi Tablo-1'de (ICD adiminda kabul edilir) ama tani listesinde degil.
-  for (const icd of ['C50.9', 'C43', 'C56', 'C81', 'C40', 'D48.1', 'D48']) {
+  // C15, C16, C18-C21, C26: Tablo-1'de var ama tani listesinde yok.
+  for (const icd of ['C15', 'C16.3', 'C18.7', 'C19', 'C20', 'C21', 'C26', 'C50.9', 'C43', 'C56', 'C81', 'C40', 'D48.1', 'D48']) {
     const { view } = walk(['fdg', { icd }, 'tani']);
     assert.equal(view.kind, 'result', `${icd} dogrudan sonuca gitmeliydi`);
     assert.equal(view.status, 'not-covered', icd);

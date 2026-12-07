@@ -1,6 +1,6 @@
 {
   "name": "uosm-pet-ct-sgk-rehberi",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "SUT temelli PET/BT SGK uygunluk karar destek rehberi - veri odakli, parametrik ve otomatik guncellenebilir.",
   "type": "module",
   "private": true,

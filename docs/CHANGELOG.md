@@ -4,6 +4,17 @@ Bicim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/).
 Surumleme: uygulama surumu `package.json`'da, veri surumu
 `data/meta.json` → `dataVersion` alanindadir.
 
+## [2.2.1] — 2026-12-07
+
+Veri surumu: `2024.04.30+3`.
+
+### Duzeltildi (klinik kural)
+
+- FDG **Tani** ICD listesi daraltildi. 2.2.0'daki `C00-C32` araligi, listede
+  olmamasi gereken C15, C16 ve C18-C21'i de kabul ediyordu. Yeni liste yalnizca
+  acikca sayilan kodlar: `C00-C14`, `C17`, `C22-C25`, `C32`, `C34`, `C37`, `C38`,
+  `C49`, `C71`, `C74`, `C80`, `D48.9`.
+
 ## [2.2.0] — 2026-12-07
 
 Veri surumu: `2024.04.30+2`.

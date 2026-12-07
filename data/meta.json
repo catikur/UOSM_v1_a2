@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/meta.schema.json",
   "schemaVersion": 1,
-  "dataVersion": "2024.04.30+2",
+  "dataVersion": "2024.04.30+3",
   "app": {
     "title": "PET/BT SGK Uygunluk Rehberi",
     "shortTitle": "PET/BT SGK",

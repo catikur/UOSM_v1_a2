@@ -22,13 +22,13 @@
           "icon": "search",
           "branch": [
             {
-              "when": { "icdStartsWith": ["C00-C32", "C34", "C37", "C38", "C49", "C71", "C74", "C80", "D48.9"] },
+              "when": { "icdStartsWith": ["C00-C14", "C17", "C22-C25", "C32", "C34", "C37", "C38", "C49", "C71", "C74", "C80", "D48.9"] },
               "next": "fdg_tani"
             },
             {
               "outcome": {
                 "status": "not-covered",
-                "reason": "Tani amacli FDG PET/BT yalnizca su ICD-10 kodlarinda SGK tarafindan karsilanir: C00-C32, C34, C37, C38, C49, C71, C74, C80, D48.9. Girilen kod ({code}) bu listede degil.",
+                "reason": "Tani amacli FDG PET/BT yalnizca su ICD-10 kodlarinda SGK tarafindan karsilanir: C00-C14, C17, C22-C25, C32, C34, C37, C38, C49, C71, C74, C80, D48.9. Girilen kod ({code}) bu listede degil.",
                 "sutRefs": ["sut-2.4.4.I"]
               }
             }

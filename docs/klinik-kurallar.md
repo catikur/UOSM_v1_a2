@@ -6,7 +6,7 @@ Bu belge `data/rules.json`, `data/tracers.json` ve `data/code-sets.json` dosyala
 Uygulamanin gercekte calistirdigi kurallarla birebir aynidir.
 
 - **Izlenen revizyon:** 30 Nisan 2024 SUT (yururluk 2024-04-30, R.G. 32532)
-- **Veri surumu:** `2024.04.30+2`
+- **Veri surumu:** `2024.04.30+3`
 
 > Sonuclar SUT metninin yorumlanmasina dayanir ve baglayici degildir. Nihai geri odeme karari SGK inceleme birimlerine aittir. Her vakada guncel SUT metni ve kurum uygulamalari esas alinmalidir.
 
@@ -32,7 +32,7 @@ Onkolojik tani, evreleme, yeniden evreleme ve tedavi yaniti degerlendirmesinde k
 
 - **FDG PET/BT uygulama amaci?**
   - Tani (kitle karakterizasyonu)
-    - ICD kodu `C00-C32` araligindaysa veya `C34` / `C37` / `C38` / `C49` / `C71` / `C74` / `C80` / `D48.9` ile basliyorsa:
+    - ICD kodu `C00-C14` / `C22-C25` araligindaysa veya `C17` / `C32` / `C34` / `C37` / `C38` / `C49` / `C71` / `C74` / `C80` / `D48.9` ile basliyorsa:
       - **Kitle boyutu ve tetkik amaci?**
         - Kitle >= 1 cm (invaziv islemden kacinma vb.)
           - **UYGUN** — bildirilecek endikasyon: _Tani_
@@ -41,7 +41,7 @@ Onkolojik tani, evreleme, yeniden evreleme ve tedavi yaniti degerlendirmesinde k
         - Kanser taramasi / check-up
           - **KAPSAM DISI** — Tarama ve check-up amacli PET/BT SGK tarafindan karsilanmaz.
     - diger tum durumlarda:
-      - **KAPSAM DISI** — Tani amacli FDG PET/BT yalnizca su ICD-10 kodlarinda SGK tarafindan karsilanir: C00-C32, C34, C37, C38, C49, C71, C74, C80, D48.9. Girilen kod ({code}) bu listede degil.
+      - **KAPSAM DISI** — Tani amacli FDG PET/BT yalnizca su ICD-10 kodlarinda SGK tarafindan karsilanir: C00-C14, C17, C22-C25, C32, C34, C37, C38, C49, C71, C74, C80, D48.9. Girilen kod ({code}) bu listede degil.
   - Evreleme (ilk degerlendirme)
     - **Hastanin tedavi durumu?**
       - Tedavi henuz baslamadi
@@ -117,7 +117,7 @@ flowchart TD
   n1_tarama(["KAPSAM DISI"])
   n1 -->|"Kanser taramasi / check-up"| n1_tarama
   class n1_tarama no;
-  n0 -->|"Tani kitle karakterizasyonu / ICD kodu `C00-C32` araligindaysa …"| n1
+  n0 -->|"Tani kitle karakterizasyonu / ICD kodu `C00-C14` / `C22-C25` ar…"| n1
   n0_b1(["KAPSAM DISI"])
   n0 -->|"Tani kitle karakterizasyonu / diger"| n0_b1
   class n0_b1 no;
