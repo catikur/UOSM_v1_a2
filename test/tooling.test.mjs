@@ -195,6 +195,18 @@ test('dogrulayici: sema ihlalini yakalar (SCHEMA)', () => {
   assert.match(result.output, /SCHEMA/);
 });
 
+test('dogrulayici: gecersiz ICD oneki/araligini yakalar (P-02)', () => {
+  const result = validateWithMutation(({ read, write }) => {
+    const rules = read('rules.json');
+    const tani = rules.nodes.find((n) => n.id === 'fdg_amac').options.find((o) => o.id === 'tani');
+    tani.branch[0].when.icdStartsWith = ['C32-C00', 'C3'];
+    write('rules.json', rules);
+  });
+  assert.ok(result.failed);
+  assert.match(result.output, /P-02.*C32-C00/);
+  assert.match(result.output, /P-02.*"C3"/);
+});
+
 test('dogrulayici: bilinmeyen sablon belirtecini yakalar (T-02)', () => {
   const result = validateWithMutation(({ read, write }) => {
     const rules = read('rules.json');

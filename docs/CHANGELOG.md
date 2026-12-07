@@ -4,6 +4,25 @@ Bicim: [Keep a Changelog](https://keepachangelog.com/tr/1.1.0/).
 Surumleme: uygulama surumu `package.json`'da, veri surumu
 `data/meta.json` → `dataVersion` alanindadir.
 
+## [2.2.0] — 2026-12-07
+
+Veri surumu: `2024.04.30+2`.
+
+### Degisti (klinik kural)
+
+- FDG PET/BT **Tani** amaci artik yalnizca su ICD-10 kodlarinda kabul ediliyor:
+  `C00-C32`, `C34`, `C37`, `C38`, `C49`, `C71`, `C74`, `C80`, `D48.9`
+  (klinik ekibin talebi). Liste disindaki kodlarda kitle boyutu sorulmadan
+  **kapsam disi** sonucu ve gerekcesi gosterilir. Evreleme, yeniden evreleme
+  ve tedavi yaniti akislari bu kisitlamadan etkilenmez.
+
+### Eklendi
+
+- `icdStartsWith` kosulunda kategori araligi (`"C00-C32"`, iki uc dahil).
+  Dogrulayici gecersiz onek/araligi `P-02` ile yakalar; belgede
+  "araligindaysa" olarak gosterilir.
+- 4 yeni test (toplam 87).
+
 ## [2.1.0] — 2026-12-06
 
 ### Kaldirildi

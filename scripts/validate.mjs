@@ -12,7 +12,7 @@
  */
 import { readJson, loadBundle } from './lib/data.mjs';
 import { validate } from './lib/mini-schema.mjs';
-import { resolveCodeSet, matchCode, isWellFormedIcd, createBundle } from '../src/engine.js';
+import { resolveCodeSet, matchCode, isWellFormedIcd, createBundle, ICD_RANGE_PATTERN } from '../src/engine.js';
 import { ICONS } from '../src/icons.js';
 
 const errors = [];
@@ -133,6 +133,16 @@ function checkPredicate(pred, where) {
     if (!supportedOps.has(key)) fail('P-01', `${where}: desteklenmeyen kosul isleci -> "${key}"`);
     if (['allOf', 'anyOf'].includes(key)) pred[key].forEach((sub, i) => checkPredicate(sub, `${where}.${key}[${i}]`));
     if (key === 'not') checkPredicate(pred.not, `${where}.not`);
+    if (key === 'icdStartsWith') {
+      for (const pattern of pred.icdStartsWith || []) {
+        const range = ICD_RANGE_PATTERN.exec(pattern);
+        if (range) {
+          if (range[1] > range[2]) fail('P-02', `${where}: ICD araliginin baslangici bitisinden buyuk -> "${pattern}"`);
+        } else if (!/^[A-Z][0-9][0-9A-Z](?:\.?[0-9A-Z]{1,4})?$/.test(pattern)) {
+          fail('P-02', `${where}: gecersiz ICD oneki veya araligi -> "${pattern}" (orn. "C34", "D48.9", "C00-C32")`);
+        }
+      }
+    }
   }
 }
 

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   normalizeIcd, isWellFormedIcd, renderTemplate, evaluatePredicate,
-  resolveCodeSet, matchCode, resolveMarker, icdHasPrefix,
+  resolveCodeSet, matchCode, resolveMarker, icdHasPrefix, icdMatches,
   compareDataVersion, isNewerBundle, createBundle,
 } from '../src/engine.js';
 import { loadBundle } from '../scripts/lib/data.mjs';
@@ -68,6 +68,19 @@ test('evaluatePredicate mantiksal isleclari degerlendirir', () => {
   assert.ok(evaluatePredicate({ allOf: [{ icdStartsWith: ['C43'] }, { tracerIs: ['fdg'] }] }, ctx));
   assert.ok(evaluatePredicate({ not: { tracerIs: ['psma'] } }, ctx));
   assert.ok(evaluatePredicate(null, ctx), 'kosul yoksa gorunur kabul edilir');
+});
+
+test('icdStartsWith kategori araligini ("C00-C32") destekler', () => {
+  assert.ok(icdMatches('C18.7', 'C00-C32'));
+  assert.ok(icdMatches('C00', 'C00-C32'));
+  assert.ok(icdMatches('C32.9', 'C00-C32'), 'uc deger dahil');
+  assert.ok(!icdMatches('C34', 'C00-C32'));
+  assert.ok(!icdMatches('C7A', 'C00-C32'));
+  assert.ok(!icdMatches('D10', 'C00-C32'));
+  assert.ok(icdMatches('D48.9', 'D48.9'), 'aralik olmayan oge onek gibi davranir');
+  assert.ok(!icdMatches('D48', 'D48.9'));
+  assert.ok(evaluatePredicate({ icdStartsWith: ['C00-C32', 'C80'] }, { code: 'C25.1' }));
+  assert.ok(!evaluatePredicate({ icdStartsWith: ['C00-C32', 'C80'] }, { code: 'C50.9' }));
 });
 
 test('evaluatePredicate bilinmeyen isleci sessizce gecmez', () => {

@@ -50,7 +50,14 @@ function instantiate(nodeId, params) {
 
 const describePredicate = (pred) => {
   if (!pred) return null;
-  if (pred.icdStartsWith) return `ICD kodu ${pred.icdStartsWith.map((c) => `\`${c}\``).join(' / ')} ile basliyorsa`;
+  if (pred.icdStartsWith) {
+    const ranges = pred.icdStartsWith.filter((c) => c.includes('-'));
+    const prefixes = pred.icdStartsWith.filter((c) => !c.includes('-'));
+    const parts = [];
+    if (ranges.length) parts.push(`${ranges.map((c) => `\`${c}\``).join(' / ')} araligindaysa`);
+    if (prefixes.length) parts.push(`${prefixes.map((c) => `\`${c}\``).join(' / ')} ile basliyorsa`);
+    return `ICD kodu ${parts.join(' veya ')}`;
+  }
   if (pred.tracerIs) return `radyofarmasotik ${pred.tracerIs.join(' / ')} ise`;
   if (pred.facilityIs) return `kurum ${pred.facilityIs.join(' / ')} ise`;
   if (pred.not) return `degilse: ${describePredicate(pred.not)}`;

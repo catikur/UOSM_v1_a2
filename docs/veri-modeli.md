@@ -110,7 +110,7 @@ Kollar sirayla denenir, ilk tutan kazanir. **Son kolun `when` alani olmamalidir*
 
 | Islec | Ornek |
 | --- | --- |
-| `icdStartsWith` | `{ "icdStartsWith": ["C43", "C81"] }` |
+| `icdStartsWith` | `{ "icdStartsWith": ["C43", "C81"] }` — kategori araligi da olur: `["C00-C32", "D48.9"]` (iki uc dahil) |
 | `tracerIs` | `{ "tracerIs": ["dota"] }` |
 | `facilityIs` | `{ "facilityIs": ["tertiary-public"] }` |
 | `allOf` / `anyOf` | `{ "allOf": [ {...}, {...} ] }` |

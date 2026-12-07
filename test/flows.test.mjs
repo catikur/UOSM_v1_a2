@@ -42,6 +42,29 @@ test('FDG / tani kitle boyutu kurallari', () => {
   assert.equal(walk(['fdg', { icd: 'C34' }, 'tani', 'tarama']).view.status, 'not-covered');
 });
 
+test('FDG / tani yalnizca tani listesindeki ICD kodlarinda soruluyor', () => {
+  // Liste: C00-C32, C34, C37, C38, C49, C71, C74, C80, D48.9 (klinik ekip, 2026-12-07)
+  for (const icd of ['C00', 'C15', 'C16.3', 'C18.7', 'C17', 'C22', 'C24', 'C25', 'C32', 'C34.1', 'C37', 'C38', 'C49', 'C71', 'C74', 'C80', 'D48.9']) {
+    const { view } = walk(['fdg', { icd }, 'tani']);
+    assert.equal(view.kind, 'question', `${icd} icin kitle boyutu sorulmaliydi`);
+    assert.equal(view.nodeId, 'fdg_tani', icd);
+    assert.equal(walk(['fdg', { icd }, 'tani', 'buyuk']).view.status, 'covered', icd);
+  }
+});
+
+test('FDG / tani listesi disindaki kodda boyut sorulmadan kapsam disi', () => {
+  // Hepsi Tablo-1'de (ICD adiminda kabul edilir) ama tani listesinde degil.
+  for (const icd of ['C50.9', 'C43', 'C56', 'C81', 'C40', 'D48.1', 'D48']) {
+    const { view } = walk(['fdg', { icd }, 'tani']);
+    assert.equal(view.kind, 'result', `${icd} dogrudan sonuca gitmeliydi`);
+    assert.equal(view.status, 'not-covered', icd);
+    assert.match(view.reason, /Tani amacli FDG PET\/BT yalnizca/, icd);
+    assert.ok(view.reason.includes(`(${view.code})`), `gerekce girilen kodu gostermeli: ${view.reason}`);
+  }
+  // Diger amaclar bu kisitlamadan etkilenmez.
+  assert.equal(walk(['fdg', { icd: 'C50.9' }, 'evreleme', 'baslamadi']).view.status, 'covered');
+});
+
 test('FDG / kemoterapi yaniti protokol degisikligi sartina bagli', () => {
   assert.equal(walk(['fdg', { icd: 'C18' }, 'yanit', 'kemo', 'uygun']).view.status, 'covered');
   assert.equal(walk(['fdg', { icd: 'C18' }, 'yanit', 'kemo', 'protokol-ayni']).view.status, 'not-covered');

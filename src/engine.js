@@ -36,6 +36,21 @@ export function icdHasPrefix(code, prefix) {
   return icdKey(code).startsWith(icdKey(prefix));
 }
 
+/** Kategori araligi bicimi: "C00-C32" (uc kategori dahil). */
+export const ICD_RANGE_PATTERN = /^([A-Z][0-9][0-9A-Z])-([A-Z][0-9][0-9A-Z])$/;
+
+/**
+ * `pattern` bir onek ("C34", "D48.9") ya da kategori araligi ("C00-C32")
+ * olabilir. Aralikta kodun ilk uc karakteri (kategori) iki uc dahil
+ * arasinda mi diye bakilir: C18.7 -> C18, C00-C32 icinde.
+ */
+export function icdMatches(code, pattern) {
+  const range = ICD_RANGE_PATTERN.exec(pattern);
+  if (!range) return icdHasPrefix(code, pattern);
+  const category = icdKey(code).slice(0, 3);
+  return category.length === 3 && category >= range[1] && category <= range[2];
+}
+
 /** Girdinin ICD-10 bicimine uyup uymadigini soyler. */
 export function isWellFormedIcd(code) {
   return ICD_PATTERN.test(code);
@@ -66,7 +81,7 @@ export function evaluatePredicate(pred, ctx) {
   if (pred.not) return !evaluatePredicate(pred.not, ctx);
   if (pred.icdStartsWith) {
     const icd = ctx.code || '';
-    return pred.icdStartsWith.some((prefix) => icdHasPrefix(icd, prefix));
+    return pred.icdStartsWith.some((pattern) => icdMatches(icd, pattern));
   }
   if (pred.tracerIs) return pred.tracerIs.includes(ctx.tracerId);
   if (pred.facilityIs) return pred.facilityIs.includes(ctx.facilityId);
